@@ -1,8 +1,46 @@
 const { app, BrowserWindow, ipcMain, dialog } = require("electron");
 const path = require("path");
 const fs = require("fs/promises");
+const { autoUpdater } = require("electron-updater");
 
 const WEBCODE_URL = "https://webcode-studio.komboismail56.workers.dev";
+const ICON_PATH = path.join(__dirname, "build", "icon.ico");
+
+function setupAutoUpdates(win) {
+  if (!app.isPackaged) return;
+
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;
+
+  autoUpdater.on("update-available", (info) => {
+    if (!win.isDestroyed()) {
+      win.webContents.send("updater:status", {
+        state: "available",
+        version: info.version
+      });
+    }
+  });
+
+  autoUpdater.on("update-downloaded", (info) => {
+    if (!win.isDestroyed()) {
+      win.webContents.send("updater:status", {
+        state: "downloaded",
+        version: info.version
+      });
+    }
+  });
+
+  autoUpdater.on("error", (err) => {
+    if (!win.isDestroyed()) {
+      win.webContents.send("updater:status", {
+        state: "error",
+        message: err.message
+      });
+    }
+  });
+
+  autoUpdater.checkForUpdatesAndNotify();
+}
 
 function createWindow() {
   const win = new BrowserWindow({
@@ -10,6 +48,7 @@ function createWindow() {
     height: 860,
     minWidth: 960,
     minHeight: 620,
+    icon: ICON_PATH,
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
@@ -18,6 +57,7 @@ function createWindow() {
   });
 
   win.loadURL(WEBCODE_URL);
+  return win;
 }
 
 function isInsideRoot(rootFolder, targetPath) {
@@ -85,10 +125,14 @@ ipcMain.handle("fs:syncRepoFiles", async (_event, { rootFolder, files }) => {
 });
 
 app.whenReady().then(() => {
-  createWindow();
+  const win = createWindow();
+  setupAutoUpdates(win);
 
   app.on("activate", () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    if (BrowserWindow.getAllWindows().length === 0) {
+      const nextWin = createWindow();
+      setupAutoUpdates(nextWin);
+    }
   });
 });
 
