@@ -1,0 +1,21 @@
+{
+  "name": "webcode-studio-desktop",
+  "version": "0.1.0",
+  "description": "Local-first desktop wrapper for WebCode Studio",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win --x64"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0"
+  },
+  "build": {
+    "appId": "studio.webcode.desktop",
+    "productName": "WebCode Studio",
+    "win": {
+      "target": ["nsis"]
+    }
+  }
+}
